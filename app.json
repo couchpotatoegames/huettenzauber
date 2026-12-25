@@ -1,0 +1,9 @@
+{
+  "id": "huettenzauber",
+  "name": "Hüttenzauber",
+  "version": "0.5.0",
+  "type": "web-static",
+  "entry": "index.html",
+  "description": "Drei kleine Offline-Adventures mit klickbaren Szenen, Kombi-Rätseln und zufälligen Varianten.",
+  "icon": "icon.svg"
+}

@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1f2430">
+  <title>Hüttenzauber</title>
+  <style>
+    :root {
+      --bg: #1f2430;
+      --bg2: #2b3445;
+      --panel: #f4ecd8;
+      --panel-edge: #d6c7a1;
+      --ink: #2f2a24;
+      --muted: #5d564d;
+      --accent: #7a4b2a;
+      --accent-hover: #8f5a33;
+      --accent-text: #fff8ef;
+      --good: #3f7a4a;
+      --focus: #f2c14e;
+      --shadow: rgba(0,0,0,0.25);
+      --soft: #efe4c8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background: radial-gradient(circle at top, #3b4a63 0%, var(--bg) 45%, #141821 100%);
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+      -webkit-text-size-adjust: 100%;
+    }
+    .app { width: min(920px, 100%); display: grid; gap: 16px; align-content: start; }
+    .header { color: #f6efe0; text-align: center; padding: 8px 8px 0; }
+    .header h1 { margin: 0; font-size: clamp(1.9rem, 6vw, 3.2rem); letter-spacing: 0.03em; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+    .header p { margin: 8px 0 0; color: #d9d3c7; font-size: 1rem; }
+    .hero {
+      width: min(100%, 520px);
+      display: block;
+      margin: 10px auto 0;
+      border-radius: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .panel {
+      background: linear-gradient(180deg, #f8f1df 0%, var(--panel) 100%);
+      border: 2px solid var(--panel-edge);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px var(--shadow);
+      padding: 20px;
+    }
+    .status { display: flex; flex-wrap: wrap; gap: 10px 18px; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #d8ccb0; }
+    .room-label { margin: 0; font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+    .room-name { margin: 4px 0 0; font-size: clamp(1.5rem, 4vw, 2rem); color: #4a2f1a; }
+    .inventory { min-width: min(280px, 100%); }
+    .inventory h2 { margin: 0 0 6px; font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; font-weight: normal; }
+    .inventory-list { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; align-items: center; }
+    .item { background: #ede2c6; border: 1px solid #ccb98f; color: #4d3a24; padding: 6px 10px; border-radius: 999px; font-size: 0.95rem; }
+    .item.empty { color: #6f685d; background: transparent; border-style: dashed; }
+    .description { font-size: 1.12rem; line-height: 1.7; margin: 0 0 14px; white-space: pre-line; }
+    .message { min-height: 1.6em; margin: 0 0 18px; color: #5a3f1f; font-size: 1.02rem; padding: 10px 12px; background: var(--soft); border-left: 4px solid #c89b52; border-radius: 6px; }
+    .message:empty { display: none; }
+    .scene-wrap { margin: 2px 0 14px; border-radius: 12px; overflow: hidden; border: 1px solid #cdbb93; background: #dbe5d2; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35); }
+    .scene-wrap svg { display: block; width: 100%; height: auto; }
+    .message.good { color: #245233; background: #e6f0df; border-left-color: #5d9b63; }
+    .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    button.action {
+      appearance: none; border: 2px solid #6a3f22;
+      background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%);
+      color: var(--accent-text); padding: 14px 16px; border-radius: 12px;
+      font: inherit; font-size: 1.05rem; line-height: 1.3; cursor: pointer; text-align: left;
+      box-shadow: 0 3px 0 #4f2d18; transition: transform 0.05s ease, filter 0.12s ease; min-height: 56px;
+    }
+    button.action:hover { filter: brightness(1.06); }
+    button.action:active { transform: translateY(2px); box-shadow: 0 1px 0 #4f2d18; }
+    button.action:focus-visible, .meta-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .menu-grid { display: grid; gap: 14px; margin-top: 6px; }
+    .adventure-card { border: 1px solid #d9caa8; background: #fbf6ea; border-radius: 14px; padding: 14px; display: grid; gap: 10px; }
+    .adventure-card h3 { margin: 0; color: #4a2f1a; font-size: 1.3rem; }
+    .adventure-card p { margin: 0; line-height: 1.55; color: #4a433a; }
+    .adventure-meta { font-size: 0.92rem; color: #6a6155; }
+    .footer { display: flex; flex-wrap: wrap; gap: 12px 18px; justify-content: space-between; align-items: center; color: #ddd4c2; font-size: 0.95rem; padding: 0 4px 8px; }
+    .footer kbd { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-bottom-width: 2px; padding: 1px 6px; border-radius: 5px; font-family: inherit; font-size: 0.9em; }
+    .meta-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .meta-btn { appearance: none; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.08); color: #f3ead8; padding: 10px 14px; border-radius: 10px; font: inherit; cursor: pointer; }
+    .meta-btn:hover { background: rgba(255,255,255,0.16); }
+    .win-badge { display: inline-block; margin-top: 10px; padding: 8px 12px; background: #e6f0df; color: #245233; border: 1px solid #9fc2a3; border-radius: 999px; font-size: 0.95rem; }
+    .small { color: #6a6155; font-size: 0.96rem; margin-top: 12px; }
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      .panel { padding: 16px; }
+      .description { font-size: 1.05rem; }
+      button.action { min-height: 60px; font-size: 1.02rem; }
+      .header p { font-size: 0.95rem; }
+    }
+    @media (max-width: 420px) {
+      body { padding: 8px; }
+      .panel { padding: 14px; border-radius: 14px; }
+      .header h1 { font-size: 1.85rem; }
+      .hero { border-radius: 10px; margin-top: 8px; }
+      .status { gap: 8px 12px; }
+      .adventure-card { padding: 12px; }
+      button.action { padding: 13px 14px; }
+      .footer { font-size: 0.9rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <h1>Hüttenzauber</h1>
+      <p>Drei kleine Offline-Adventures – mit Varianten bei jedem Neustart.</p>
+      <svg class="hero" viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Illustration: Hütte im Wald, Weg und Leuchtturm in der Ferne">
+        <defs>
+          <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#18233a"/>
+            <stop offset="55%" stop-color="#3a5670"/>
+            <stop offset="100%" stop-color="#7a8b76"/>
+          </linearGradient>
+          <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe9a6"/>
+            <stop offset="100%" stop-color="#f2c36b"/>
+          </linearGradient>
+          <linearGradient id="hillG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#5f7a5a"/>
+            <stop offset="100%" stop-color="#3f5a3f"/>
+          </linearGradient>
+          <linearGradient id="hill2G" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#4e684d"/>
+            <stop offset="100%" stop-color="#2f4632"/>
+          </linearGradient>
+          <linearGradient id="woodG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#9a6235"/>
+            <stop offset="100%" stop-color="#5b3317"/>
+          </linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <!-- sky -->
+        <rect width="720" height="260" rx="14" fill="url(#skyG)"/>
+        <!-- stars -->
+        <g fill="#fff7cc">
+          <circle cx="40" cy="36" r="1.8"/><circle cx="90" cy="70" r="1.2"/><circle cx="150" cy="30" r="1.5"/>
+          <circle cx="240" cy="52" r="1.1"/><circle cx="310" cy="26" r="1.7"/><circle cx="430" cy="40" r="1.2"/>
+          <circle cx="520" cy="24" r="1.6"/><circle cx="610" cy="56" r="1.1"/><circle cx="680" cy="34" r="1.8"/>
+          <circle cx="565" cy="72" r="1.0"/><circle cx="355" cy="58" r="1.0"/>
+        </g>
+        <!-- moon -->
+        <circle cx="610" cy="62" r="24" fill="url(#sunG)" filter="url(#glow)"/>
+        <circle cx="620" cy="56" r="20" fill="#2a3f5c" opacity="0.28"/>
+        <!-- distant hills -->
+        <path d="M0 150 C80 120, 140 135, 220 110 C290 90, 360 120, 430 98 C500 78, 590 100, 720 82 L720 260 L0 260 Z" fill="url(#hill2G)"/>
+        <path d="M0 185 C70 160, 150 175, 230 150 C320 120, 390 165, 470 138 C560 108, 630 145, 720 128 L720 260 L0 260 Z" fill="url(#hillG)"/>
+        <!-- path -->
+        <path d="M300 260 C315 235, 335 220, 350 200 C365 180, 360 165, 345 150" fill="none" stroke="#d8c89a" stroke-width="10" stroke-linecap="round" opacity="0.55"/>
+        <path d="M300 260 C315 235, 335 220, 350 200 C365 180, 360 165, 345 150" fill="none" stroke="#f0e6bf" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+        <!-- trees left -->
+        <g>
+          <rect x="70" y="140" width="18" height="60" rx="4" fill="#5a3a1f"/>
+          <ellipse cx="79" cy="120" rx="34" ry="28" fill="#2f5a39"/>
+          <ellipse cx="79" cy="98" rx="28" ry="24" fill="#3a6a42"/>
+          <ellipse cx="79" cy="78" rx="20" ry="18" fill="#4a7a4f"/>
+        </g>
+        <g>
+          <rect x="145" y="155" width="14" height="45" rx="4" fill="#5a3a1f"/>
+          <ellipse cx="152" cy="140" rx="26" ry="22" fill="#2f5a39"/>
+          <ellipse cx="152" cy="122" rx="21" ry="18" fill="#3f7048"/>
+          <ellipse cx="152" cy="106" rx="15" ry="14" fill="#558a5a"/>
+        </g>
+        <!-- cabin -->
+        <g transform="translate(250,118)">
+          <rect x="28" y="48" width="110" height="72" rx="4" fill="url(#woodG)"/>
+          <path d="M18 54 L83 6 L148 54 Z" fill="#6f3f1f"/>
+          <path d="M18 54 L83 6 L148 54" fill="none" stroke="#3f2412" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="74" y="78" width="20" height="42" rx="3" fill="#e7cf8f"/>
+          <circle cx="90" cy="100" r="2.2" fill="#5a3315"/>
+          <rect x="40" y="66" width="20" height="18" rx="3" fill="#ffeaa8"/>
+          <rect x="106" y="66" width="20" height="18" rx="3" fill="#ffeaa8"/>
+          <rect x="48" y="66" width="4" height="18" fill="#8a5a3a" opacity="0.5"/>
+          <rect x="114" y="66" width="4" height="18" fill="#8a5a3a" opacity="0.5"/>
+          <rect x="102" y="20" width="14" height="26" rx="2" fill="#7a4a2a"/>
+          <path d="M109 10 C114 16, 120 18, 118 26 C112 24, 106 20, 109 10 Z" fill="#d8d8d8" opacity="0.7"/>
+        </g>
+        <!-- small flowers -->
+        <g fill="#f2b6c6">
+          <circle cx="235" cy="228" r="3"/><circle cx="242" cy="223" r="2.5"/><circle cx="228" cy="223" r="2.5"/>
+          <circle cx="450" cy="232" r="3"/><circle cx="457" cy="227" r="2.5"/><circle cx="443" cy="227" r="2.5"/>
+        </g>
+        <g fill="#f7dd7a">
+          <circle cx="235" cy="225" r="1.5"/><circle cx="450" cy="229" r="1.5"/>
+        </g>
+        <!-- lighthouse right -->
+        <g transform="translate(560,82)">
+          <path d="M30 140 L70 140 L62 40 L38 40 Z" fill="#efe6d2"/>
+          <path d="M33 118 L67 118 L65 100 L35 100 Z" fill="#d95c5c" opacity="0.85"/>
+          <path d="M36 82 L64 82 L62 64 L38 64 Z" fill="#d95c5c" opacity="0.85"/>
+          <rect x="34" y="28" width="32" height="16" rx="2" fill="#2f3a4a"/>
+          <rect x="40" y="10" width="20" height="20" rx="2" fill="#2f3a4a"/>
+          <rect x="44" y="14" width="12" height="12" rx="2" fill="#fff1a8" filter="url(#glow)"/>
+          <path d="M56 20 L120 6 L120 34 Z" fill="#fff3a8" opacity="0.18"/>
+          <path d="M44 20 L-10 2 L-10 38 Z" fill="#fff3a8" opacity="0.10"/>
+          <rect x="20" y="140" width="60" height="10" rx="3" fill="#7a7a72"/>
+        </g>
+        <!-- foreground bushes -->
+        <ellipse cx="20" cy="255" rx="70" ry="30" fill="#2f4a35"/>
+        <ellipse cx="700" cy="260" rx="80" ry="34" fill="#2a4331"/>
+        <ellipse cx="500" cy="262" rx="90" ry="28" fill="#35543a"/>
+      </svg>
+    </header>
+
+    <section class="panel" aria-live="polite">
+      <div class="status">
+        <div>
+          <p class="room-label" id="context-label">Menü</p>
+          <h2 class="room-name" id="room-name"></h2>
+        </div>
+        <div class="inventory" id="inventory-wrap">
+          <h2>Inventar</h2>
+          <div class="inventory-list" id="inventory"></div>
+        </div>
+      </div>
+
+      <div class="scene-wrap" id="scene-wrap" aria-hidden="true"></div>
+      <p class="description" id="description"></p>
+      <p class="message" id="message"></p>
+      <div class="actions" id="actions" aria-label="Aktionen"></div>
+      <div id="win"></div>
+    </section>
+
+    <div class="footer">
+      <div>Tipp: Tippe auf Aktionen oder direkt auf Dinge in der Szene.</div>
+      <div class="meta-actions">
+        <button class="meta-btn" id="btn-menu" type="button">Zum Menü</button>
+        <button class="meta-btn" id="btn-restart" type="button">Neu starten (Variante)</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function setMessage(state, text, good) {
+      state.message = text || '';
+      state.messageGood = Boolean(good);
+      render();
+    }
+
+    function moveTo(state, room) {
+      state.room = room;
+      state.message = '';
+      state.messageGood = false;
+      render();
+    }
+
+    function addItem(state, name) {
+      if (!state.inventory.includes(name)) state.inventory.push(name);
+    }
+
+    const ADVENTURES = [
+      {
+        id: 'huette',
+        title: '🏚️ Die alte Hütte',
+        teaser: 'Ein mehrstufiges Rätsel: Kombiniere Dinge, bringe Licht in die Hütte und finde den versteckten Schlüssel.',
+        meta: '4 Orte · Kombi-Rätsel · mehrere Schritte',
+        create() {
+          const tongsLocation = pick(['kammer', 'kueche']);
+          return { adventureId: 'huette', room: 'stube', inventory: [], flags: { tongsLocation, hasNote:false, hasCandle:false, hasOil:false, hasTongs:false, hasLamp:false, lampFilled:false, lampLit:false, ovenLit:false, candleMelted:false, hasHotKey:false, hasKey:false, gateSeen:false, gateUnlocked:false }, visual: { mood: pick(['day','sunset','night']), cat: Math.random()<0.5, flowers: pick(['pink','yellow','blue']) }, message: '', messageGood: false, won: false };
+        },
+        rooms: {
+          stube: {
+            name: 'Stube',
+            desc(s) {
+              let t = 'Du wachst in einer alten Stube auf. Staub tanzt im Licht.\nAuf dem Tisch steht eine dicke Kerze. An der Wand hängt eine alte Öllampe. Türen führen in Küche, Kammer und Garten.';
+              if (s.flags.hasCandle && s.flags.lampFilled) t = 'Die Stube wirkt vertrauter. Kerze und Öl sind schon eingesammelt. Türen führen in Küche, Kammer und Garten.';
+              else if (s.flags.hasCandle) t = 'Die Stube ist still. An der Wand hängt noch eine alte Öllampe. Türen führen in Küche, Kammer und Garten.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              const noteText = '"Wachs verbirgt Metall. Feuer schmilzt, Zange greift, Wasser kühlt. Nur wer Licht bringt, findet das Schloss im Garten."';
+              a.push({ id: 'note', label: s.flags.hasNote ? 'Zettel noch einmal lesen' : 'Zettel lesen', run: () => { s.flags.hasNote = true; setMessage(s, 'Auf dem Zettel steht: ' + noteText); } });
+              if (!s.flags.hasCandle) a.push({ id: 'take-candle', label: 'Kerze vom Tisch nehmen', run: () => { s.flags.hasCandle = true; addItem(s, 'Kerze'); setMessage(s, 'Du nimmst die schwere Kerze. In ihr scheint etwas Hartes zu stecken.', true); } });
+              if (!s.flags.lampFilled) {
+                a.push({ id: 'take-lamp', label: s.flags.hasOil ? 'Öl in die Lampe füllen' : 'Öllampe ansehen', run: () => {
+                  if (s.flags.hasOil) { s.flags.lampFilled = true; s.inventory = s.inventory.filter(i => i !== 'Ölflasche'); addItem(s, 'Öllampe (gefüllt)'); setMessage(s, 'Du füllst das Öl in die Lampe. Jetzt fehlt nur noch Feuer.', true); }
+                  else { setMessage(s, 'Die Lampe ist leer. Ohne Öl brennt sie nicht.'); }
+                }});
+              }
+              a.push({ id: 'go-kueche', label: 'In die Küche gehen', run: () => moveTo(s, 'kueche') });
+              a.push({ id: 'go-kammer', label: 'In die Kammer gehen', run: () => moveTo(s, 'kammer') });
+              a.push({ id: 'go-garten', label: 'In den Garten gehen', run: () => moveTo(s, 'garten') });
+              return a;
+            }
+          },
+          kueche: {
+            name: 'Küche',
+            desc(s) {
+              let t = 'Die Küche riecht nach altem Holz. Ein schwerer Ofen steht in der Ecke.';
+              t += s.flags.ovenLit ? '\n\nIm Ofen brennt ein warmes Feuer.' : '\n\nDer Ofen ist kalt, aber Holz liegt bereit.';
+              if (s.flags.candleMelted && !s.flags.hasHotKey && !s.flags.hasKey) t += '\n\nIm geschmolzenen Wachs glitzert ein heißer Schlüssel!';
+              if (s.flags.tongsLocation === 'kueche' && !s.flags.hasTongs) t += '\n\nIn einer Schublade schaut ein Metallgriff heraus.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              if (!s.flags.ovenLit) a.push({ id: 'light-oven', label: 'Feuer im Ofen anzünden', run: () => { s.flags.ovenLit = true; setMessage(s, 'Du zündest das Feuer an. Der Ofen glüht warm.', true); } });
+              else a.push({ id: 'light-oven', label: 'Ofen prüfen', run: () => setMessage(s, 'Das Feuer brennt gut.') });
+              if (s.flags.ovenLit && s.flags.lampFilled && !s.flags.lampLit) {
+                a.push({ id: 'light-lamp', label: 'Öllampe am Feuer anzünden', run: () => { s.flags.lampLit = true; s.inventory = s.inventory.filter(i => i !== 'Öllampe (gefüllt)'); addItem(s, 'Brennende Lampe'); setMessage(s, 'Die Lampe brennt mit warmem Licht.', true); } });
+              }
+              if (s.flags.ovenLit && s.flags.hasCandle && !s.flags.candleMelted) {
+                a.push({ id: 'melt-candle', label: 'Kerze am Ofen schmelzen', run: () => { s.flags.candleMelted = true; s.inventory = s.inventory.filter(i => i !== 'Kerze'); addItem(s, 'Wachsklumpen'); setMessage(s, 'Das Wachs schmilzt... ein Schlüssel kommt zum Vorschein! Er ist aber noch heiß.', true); } });
+              }
+              if (s.flags.candleMelted && !s.flags.hasHotKey && !s.flags.hasKey) {
+                if (s.flags.hasTongs) a.push({ id: 'grab-hot-key', label: 'Heißen Schlüssel mit der Zange nehmen', run: () => { s.flags.hasHotKey = true; s.inventory = s.inventory.filter(i => i !== 'Wachsklumpen'); addItem(s, 'Heißer Schlüssel'); setMessage(s, 'Mit der Zange packst du den heißen Schlüssel.', true); } });
+                else a.push({ id: 'grab-hot-key', label: 'Heißen Schlüssel anfassen', run: () => setMessage(s, 'Autsch! Zu heiß. Du brauchst etwas zum Greifen.') });
+              }
+              if (s.flags.tongsLocation === 'kueche' && !s.flags.hasTongs) a.push({ id: 'take-tongs', label: 'Zange aus der Schublade nehmen', run: () => { s.flags.hasTongs = true; addItem(s, 'Zange'); setMessage(s, 'Du nimmst die Zange.', true); } });
+              a.push({ id: 'go-stube', label: 'Zurück in die Stube', run: () => moveTo(s, 'stube') });
+              return a;
+            }
+          },
+          kammer: {
+            name: 'Kammer',
+            desc(s) {
+              let t = 'Eine kleine Kammer voller Kisten, alter Decken und staubiger Bücher.';
+              const bits = [];
+              if (s.flags.tongsLocation === 'kammer' && !s.flags.hasTongs) bits.push('eine Zange');
+              if (!s.flags.hasOil && !s.flags.lampFilled && !s.flags.lampLit) bits.push('eine kleine Ölflasche');
+              if (bits.length) t += '\n\nDu siehst hier: ' + bits.join(' und ') + '.';
+              else t += '\n\nHier gibt es nichts Nützliches mehr.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              if (s.flags.tongsLocation === 'kammer' && !s.flags.hasTongs) a.push({ id: 'take-tongs', label: 'Zange nehmen', run: () => { s.flags.hasTongs = true; addItem(s, 'Zange'); setMessage(s, 'Du nimmst die alte Zange.', true); } });
+              if (!s.flags.hasOil && !s.flags.lampFilled && !s.flags.lampLit) a.push({ id: 'take-oil', label: 'Ölflasche nehmen', run: () => { s.flags.hasOil = true; addItem(s, 'Ölflasche'); setMessage(s, 'Du nimmst die Ölflasche. Damit lässt sich eine Lampe füllen.', true); } });
+              a.push({ id: 'search-chest', label: 'Truhe durchsuchen', run: () => setMessage(s, 'Alte Decken und Staub. Sonst nichts.') });
+              a.push({ id: 'go-stube', label: 'Zurück in die Stube', run: () => moveTo(s, 'stube') });
+              return a;
+            }
+          },
+          garten: {
+            name: 'Garten',
+            desc(s) {
+              if (s.won) return 'Das Gartentor steht offen. Hinter dem Zaun führt ein schmaler Pfad ins helle Morgenlicht.\n\nDu bist frei.';
+              let t = 'Hinter der Hütte liegt ein verwilderter Garten. Am Zaun gibt es ein Tor mit altem Schloss.\nNeben dem Tor steht ein Eimer mit Wasser.';
+              if (!s.flags.gateSeen && !s.flags.lampLit) t += '\n\nEs ist zu dunkel, um das Schloss genau zu sehen.';
+              if (s.flags.gateSeen) t += '\n\nIm Licht erkennst du das Schloss deutlich.';
+              if (s.flags.gateUnlocked) t += '\n\nDas Schloss ist offen.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              if (s.won) {
+                a.push({ id: 'restart', label: 'Noch einmal spielen (neue Variante)', run: () => startAdventure('huette') });
+                a.push({ id: 'menu', label: 'Zurück zum Menü', run: showMenu });
+                return a;
+              }
+              if (s.flags.hasHotKey && !s.flags.hasKey) {
+                a.push({ id: 'cool-key', label: 'Heißen Schlüssel im Eimer abkühlen', run: () => { s.flags.hasKey = true; s.flags.hasHotKey = false; s.inventory = s.inventory.filter(i => i !== 'Heißer Schlüssel'); addItem(s, 'Schlüssel'); setMessage(s, 'Zisch! Der Schlüssel kühlt im Wasser ab.', true); } });
+              }
+              if (!s.flags.gateSeen) {
+                a.push({ id: 'inspect-gate', label: 'Schloss ansehen', run: () => {
+                  if (s.flags.lampLit) { s.flags.gateSeen = true; setMessage(s, 'Im Lampenlicht siehst du: Das Schloss ist rostig, aber ein normaler Schlüssel passt.', true); }
+                  else { setMessage(s, 'Es ist zu dunkel. Du brauchst Licht, um das Schloss richtig zu sehen.'); }
+                }});
+              } else if (!s.flags.gateUnlocked) {
+                a.push({ id: 'inspect-gate', label: 'Schloss ansehen', run: () => setMessage(s, s.flags.hasKey ? 'Der Schlüssel sollte passen.' : 'Ein Schlüssel würde passen. Aber wo ist er versteckt?') });
+                if (s.flags.hasKey) a.push({ id: 'use-key', label: 'Schlüssel ins Schloss stecken', run: () => { s.flags.gateUnlocked = true; setMessage(s, 'Der Schlüssel passt! Das Schloss springt auf.', true); } });
+              } else {
+                a.push({ id: 'open-gate', label: 'Durch das Tor gehen', run: () => { s.won = true; setMessage(s, 'Du öffnest das Tor und trittst hinaus. Geschafft!', true); } });
+              }
+              a.push({ id: 'look-bucket', label: 'Eimer ansehen', run: () => setMessage(s, 'Ein alter Eimer mit kaltem Regenwasser.') });
+              a.push({ id: 'go-stube', label: 'Zurück in die Stube', run: () => moveTo(s, 'stube') });
+              return a;
+            }
+          }
+        }
+      },
+      {
+        id: 'wald',
+        title: '🌲 Der Waldpfad',
+        teaser: 'Finde den richtigen Weg aus dem Wald. Ein Hinweis verrät dir, wo der Wegstein liegt – aber der Hinweis ändert sich bei jedem Start.',
+        meta: '5 Orte · 1 Rätsel · 3 Varianten',
+        create() {
+          const variant = pick(['wasser', 'beeren', 'moos']);
+          return { adventureId: 'wald', room: 'lichtung', inventory: [], flags: { variant, hasStone: false, hasFeather: false, hasStick: false, hasVine: false, hasRod: false, hasMap: false }, visual: { mood: pick(['day','sunset','mist']), animal: pick(['bird','deer','none']), mushrooms: Math.random()<0.5 }, message: '', messageGood: false, won: false };
+        },
+        rooms: {
+          lichtung: {
+            name: 'Waldlichtung',
+            desc() {
+              return 'Du stehst auf einer stillen Waldlichtung. Drei Pfade führen in verschiedene Richtungen: zu einem alten Baum, zum Bachufer und zu einem Beerenbusch.\nIn einen Stein am Boden ist ein Hinweis geritzt.';
+            },
+            actions(s) {
+              const hint = s.flags.variant === 'wasser' ? '"Folge dem Klang des Wassers."'
+                : s.flags.variant === 'beeren' ? '"Folge dem Rot der Beeren."'
+                : '"Folge dem weichen Moos."';
+              return [
+                { id: 'clue', label: 'Hinweis am Stein lesen', run: () => setMessage(s, 'Auf dem Stein steht: ' + hint) },
+                { id: 'go-baum', label: 'Zum alten Baum gehen', run: () => moveTo(s, 'baum') },
+                { id: 'go-bach', label: 'Zum Bachufer gehen', run: () => moveTo(s, 'bach') },
+                { id: 'go-beeren', label: 'Zum Beerenbusch gehen', run: () => moveTo(s, 'beeren') },
+                { id: 'go-dorfweg', label: 'Zum Dorfweg gehen', run: () => moveTo(s, 'dorfweg') }
+              ];
+            }
+          },
+          baum: {
+            name: 'Alter Baum',
+            desc(s) {
+              let t = 'Ein riesiger alter Baum steht hier. Seine Wurzeln sind von weichem Moos bedeckt.';
+              if (s.flags.variant === 'moos' && !s.flags.hasStone) t += '\n\nZwischen den Wurzeln glänzt etwas.';
+              if (!s.flags.hasStick) t += '\n\nEin gerader Ast liegt am Boden.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              a.push({ id: 'search-tree', label: 'Wurzeln untersuchen', run: () => {
+                if (s.flags.variant === 'moos' && !s.flags.hasStone) { s.flags.hasStone = true; addItem(s, 'Wegstein'); setMessage(s, 'Zwischen dem Moos findest du einen glatten Wegstein mit eingeritztem Pfeil.', true); }
+                else if (s.flags.hasStone) { setMessage(s, 'Unter den Wurzeln raschelt nur Laub.'); }
+                else { setMessage(s, 'Weiches Moos, dicke Wurzeln – aber kein Wegstein.'); }
+              }});
+              if (!s.flags.hasStick) a.push({ id: 'take-stick', label: 'Ast aufheben', run: () => { s.flags.hasStick = true; addItem(s, 'Ast'); setMessage(s, 'Du nimmst einen geraden Ast mit.', true); } });
+              if (!s.flags.hasFeather) a.push({ id: 'take-feather', label: 'Bunte Feder aufheben', run: () => { s.flags.hasFeather = true; addItem(s, 'Bunte Feder'); setMessage(s, 'Du hebst eine bunte Feder auf. Schön, aber nicht der Weg hinaus.', true); } });
+              a.push({ id: 'go-lichtung', label: 'Zurück zur Lichtung', run: () => moveTo(s, 'lichtung') });
+              return a;
+            }
+          },
+          bach: {
+            name: 'Bachufer',
+            desc(s) {
+              let t = 'Ein klarer Bach plätschert über runde Steine. Das Wasser klingt ruhig und gleichmäßig.';
+              if (s.flags.variant === 'wasser' && !s.flags.hasStone) t += '\n\nEin besonders glatter Stein liegt halb im Wasser – knapp außer Reichweite.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              if (!s.flags.hasRod && s.flags.hasStick && s.flags.hasVine) {
+                a.push({ id: 'make-rod', label: 'Ast und Ranke zu einer Angel kombinieren', run: () => { s.flags.hasRod = true; s.inventory = s.inventory.filter(i => i !== 'Ast' && i !== 'Ranke'); addItem(s, 'Angel'); setMessage(s, 'Du bindest die Ranke an den Ast. Das gibt eine einfache Angel.', true); } });
+              }
+              a.push({ id: 'search-water', label: s.flags.variant === 'wasser' && !s.flags.hasStone ? 'Nach dem Stein im Wasser greifen/angeln' : 'Steine am Wasser ansehen', run: () => {
+                if (s.flags.variant === 'wasser' && !s.flags.hasStone) {
+                  if (s.flags.hasRod) { s.flags.hasStone = true; addItem(s, 'Wegstein'); setMessage(s, 'Mit der Angel ziehst du den glatten Wegstein aus dem Wasser.', true); }
+                  else { setMessage(s, 'Der Stein liegt zu weit draußen. Du brauchst etwas zum Angeln (z. B. Ast + Ranke).'); }
+                } else if (s.flags.hasStone) { setMessage(s, 'Nur nasse Steine. Den Wegstein hast du schon.'); }
+                else { setMessage(s, 'Viele Steine, aber keiner mit einem Zeichen.'); }
+              }});
+              a.push({ id: 'drink', label: 'Wasser trinken', run: () => setMessage(s, 'Das Wasser ist kühl und frisch. Das tut gut.') });
+              a.push({ id: 'go-lichtung', label: 'Zurück zur Lichtung', run: () => moveTo(s, 'lichtung') });
+              return a;
+            }
+          },
+          beeren: {
+            name: 'Beerenbusch',
+            desc(s) {
+              let t = 'Ein großer Beerenbusch leuchtet rot im Sonnenlicht. Kleine Vögel hüpfen in den Zweigen.';
+              if (s.flags.variant === 'beeren' && !s.flags.hasStone) t += '\n\nUnter dem Busch scheint etwas im Boden zu stecken.';
+              if (!s.flags.hasVine) t += '\n\nEine lange Ranke hängt herunter.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              a.push({ id: 'search-berries', label: 'Unter dem Busch nachsehen', run: () => {
+                if (s.flags.variant === 'beeren' && !s.flags.hasStone) { s.flags.hasStone = true; addItem(s, 'Wegstein'); setMessage(s, 'Unter dem Beerenbusch findest du einen glatten Wegstein mit eingeritztem Pfeil.', true); }
+                else if (s.flags.hasStone) { setMessage(s, 'Nur Erde, Wurzeln und ein paar Beeren.'); }
+                else { setMessage(s, 'Rote Beeren, aber kein Wegstein.'); }
+              }});
+              if (!s.flags.hasVine) a.push({ id: 'take-vine', label: 'Ranke abnehmen', run: () => { s.flags.hasVine = true; addItem(s, 'Ranke'); setMessage(s, 'Du nimmst die zähe Ranke. Mit etwas anderem ließe sie sich vielleicht benutzen.', true); } });
+              a.push({ id: 'look-berries', label: 'Beeren betrachten', run: () => setMessage(s, 'Sie sehen lecker aus, aber du lässt sie lieber stehen.') });
+              a.push({ id: 'go-lichtung', label: 'Zurück zur Lichtung', run: () => moveTo(s, 'lichtung') });
+              return a;
+            }
+          },
+          dorfweg: {
+            name: 'Dorfweg',
+            desc(s) {
+              if (s.won) return 'Der Wegstein passt in die Vertiefung. Ein verborgener Pfad öffnet sich zwischen den Bäumen.\n\nIn der Ferne siehst du die Dächer eines Dorfes. Du hast den Wald verlassen.';
+              return 'Hier endet der Pfad vor einer alten Steinplatte mit einer runden Vertiefung.\nHinter der Platte ist dichter Wald. Ohne das richtige Zeichen findest du den Weg nicht.';
+            },
+            actions(s) {
+              const a = [];
+              if (s.won) {
+                a.push({ label: 'Noch einmal spielen (neue Variante)', run: () => startAdventure('wald') });
+                a.push({ label: 'Zurück zum Menü', run: showMenu });
+                return a;
+              }
+              a.push({ id: 'inspect-plate', label: 'Steinplatte untersuchen', run: () => setMessage(s, s.flags.hasStone ? 'Die Vertiefung passt genau zur Größe deines Wegsteins.' : 'In der Platte ist eine runde Vertiefung. Vielleicht fehlt hier ein Stein.') });
+              if (s.flags.hasStone) a.push({ id: 'place-stone', label: 'Wegstein einsetzen', run: () => { s.won = true; setMessage(s, 'Der Wegstein gleitet in die Vertiefung. Ein Pfad wird sichtbar!', true); } });
+              a.push({ id: 'go-lichtung', label: 'Zurück zur Lichtung', run: () => moveTo(s, 'lichtung') });
+              return a;
+            }
+          }
+        }
+      },
+      {
+        id: 'turm',
+        title: '🗼 Der Leuchtturm',
+        teaser: 'Das Licht ist erloschen. Finde Öl und Feuerstein, um den Leuchtturm wieder zu entzünden. Die Verstecke wechseln bei jedem Start.',
+        meta: '5 Orte · 2 Items · 4 Varianten',
+        create() {
+          const oilLocation = pick(['werkstatt', 'lager']);
+          const flintLocation = pick(['eingang', 'treppe']);
+          return { adventureId: 'turm', room: 'eingang', inventory: [], flags: { oilLocation, flintLocation, hasOil: false, hasFlint: false, hasNote: false }, visual: { mood: pick(['night','storm','dawn']), moon: Math.random()<0.7, boat: Math.random()<0.5 }, message: '', messageGood: false, won: false };
+        },
+        rooms: {
+          eingang: {
+            name: 'Eingangshalle',
+            desc(s) {
+              let t = 'Du stehst in der Eingangshalle eines alten Leuchtturms. Der Wind pfeift durch die Ritzen. Eine Treppe führt nach oben, eine Tür in die Werkstatt.';
+              if (s.flags.flintLocation === 'eingang' && !s.flags.hasFlint) t += '\n\nNeben der Tür liegt ein Haufen kleiner Steine.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              a.push({ id: 'read-sign', label: 'Tafel an der Wand lesen', run: () => { s.flags.hasNote = true; setMessage(s, 'Auf der Tafel steht: "Ohne Öl und Funken bleibt das Meer dunkel."'); } });
+              a.push({ id: 'search-stones', label: 'Steine am Eingang untersuchen', run: () => {
+                if (s.flags.flintLocation === 'eingang' && !s.flags.hasFlint) { s.flags.hasFlint = true; addItem(s, 'Feuerstein'); setMessage(s, 'Zwischen den Steinen findest du einen guten Feuerstein.', true); }
+                else if (s.flags.hasFlint) { setMessage(s, 'Hier liegen nur gewöhnliche Steine.'); }
+                else { setMessage(s, 'Gewöhnliche Steine. Kein Feuerstein dabei.'); }
+              }});
+              a.push({ id: 'go-werkstatt', label: 'In die Werkstatt gehen', run: () => moveTo(s, 'werkstatt') });
+              a.push({ id: 'go-treppe', label: 'Die Treppe hochgehen', run: () => moveTo(s, 'treppe') });
+              return a;
+            }
+          },
+          werkstatt: {
+            name: 'Werkstatt',
+            desc(s) {
+              let t = 'Die Werkstatt ist voll mit Werkzeugen, alten Seilen und Metallteilen. Es riecht nach Rost und Holz.';
+              if (s.flags.oilLocation === 'werkstatt' && !s.flags.hasOil) t += '\n\nUnter der Werkbank steht eine kleine Kiste.';
+              return t;
+            },
+            actions(s) {
+              return [
+                { id: 'search-bench', label: 'Werkbank durchsuchen', run: () => {
+                  if (s.flags.oilLocation === 'werkstatt' && !s.flags.hasOil) { s.flags.hasOil = true; addItem(s, 'Ölkanne'); setMessage(s, 'Unter der Werkbank findest du eine kleine Ölkanne.', true); }
+                  else if (s.flags.hasOil) { setMessage(s, 'Auf der Werkbank liegen nur Werkzeuge.'); }
+                  else { setMessage(s, 'Werkzeuge und Schrauben, aber kein Öl.'); }
+                }},
+                { id: 'go-lager', label: 'Ins Lager gehen', run: () => moveTo(s, 'lager') },
+                { id: 'go-eingang', label: 'Zurück zur Eingangshalle', run: () => moveTo(s, 'eingang') }
+              ];
+            }
+          },
+          lager: {
+            name: 'Lagerraum',
+            desc(s) {
+              let t = 'Ein dunkler Lagerraum mit Regalen, Kisten und alten Tüchern. Staub liegt auf allem.';
+              if (s.flags.oilLocation === 'lager' && !s.flags.hasOil) t += '\n\nIn einem Regal steht etwas, das wie eine Kanne aussieht.';
+              return t;
+            },
+            actions(s) {
+              return [
+                { id: 'search-shelves', label: 'Regale absuchen', run: () => {
+                  if (s.flags.oilLocation === 'lager' && !s.flags.hasOil) { s.flags.hasOil = true; addItem(s, 'Ölkanne'); setMessage(s, 'Im Regal findest du eine versteckte Ölkanne.', true); }
+                  else if (s.flags.hasOil) { setMessage(s, 'Die Regale sind leer und staubig.'); }
+                  else { setMessage(s, 'Nur leere Flaschen und alte Tücher. Kein Öl.'); }
+                }},
+                { id: 'go-werkstatt', label: 'Zurück zur Werkstatt', run: () => moveTo(s, 'werkstatt') }
+              ];
+            }
+          },
+          treppe: {
+            name: 'Treppenhaus',
+            desc(s) {
+              let t = 'Eine enge Wendeltreppe führt nach oben zur Laterne. Die Stufen knarren im Wind.';
+              if (s.flags.flintLocation === 'treppe' && !s.flags.hasFlint) t += '\n\nAuf einer Stufe liegt etwas Dunkles.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              a.push({ id: 'search-steps', label: 'Stufen untersuchen', run: () => {
+                if (s.flags.flintLocation === 'treppe' && !s.flags.hasFlint) { s.flags.hasFlint = true; addItem(s, 'Feuerstein'); setMessage(s, 'Auf der Stufe findest du einen Feuerstein.', true); }
+                else if (s.flags.hasFlint) { setMessage(s, 'Nur staubige Stufen.'); }
+                else { setMessage(s, 'Nichts Besonderes auf den Stufen.'); }
+              }});
+              a.push({ id: 'go-laterne', label: 'Weiter nach oben zur Laterne', run: () => moveTo(s, 'laterne') });
+              a.push({ id: 'go-eingang', label: 'Nach unten zur Eingangshalle', run: () => moveTo(s, 'eingang') });
+              return a;
+            }
+          },
+          laterne: {
+            name: 'Laternenraum',
+            desc(s) {
+              if (s.won) return 'Die Laterne brennt hell und warm. Ihr Licht dreht sich über das dunkle Meer.\n\nDer Leuchtturm lebt wieder. Du hast es geschafft.';
+              let t = 'Ganz oben im Turm steht die große Laterne. Der Docht ist trocken, das Glas beschlagen.';
+              const missing = [];
+              if (!s.flags.hasOil) missing.push('Öl');
+              if (!s.flags.hasFlint) missing.push('einen Feuerstein');
+              if (missing.length) t += '\n\nEs fehlt noch: ' + missing.join(' und ') + '.';
+              else t += '\n\nDu hast alles, was du brauchst.';
+              return t;
+            },
+            actions(s) {
+              const a = [];
+              if (s.won) {
+                a.push({ label: 'Noch einmal spielen (neue Variante)', run: () => startAdventure('turm') });
+                a.push({ label: 'Zurück zum Menü', run: showMenu });
+                return a;
+              }
+              a.push({ id: 'check-lantern', label: 'Laterne prüfen', run: () => {
+                if (s.flags.hasOil && s.flags.hasFlint) setMessage(s, 'Öl und Feuerstein sind bereit. Du kannst die Laterne entzünden.');
+                else setMessage(s, 'Die Laterne ist kalt. Du brauchst Öl und einen Feuerstein.');
+              }});
+              if (s.flags.hasOil && s.flags.hasFlint) {
+                a.push({ id: 'light-lantern', label: 'Laterne entzünden', run: () => { s.won = true; setMessage(s, 'Du füllst Öl ein, schlägst Funken und der Docht fängt Feuer. Das Licht erwacht!', true); } });
+              }
+              a.push({ id: 'go-treppe', label: 'Zurück ins Treppenhaus', run: () => moveTo(s, 'treppe') });
+              return a;
+            }
+          }
+        }
+      }
+    ];
+
+    // --- UI / Engine ---
+    let currentState = null; // null = menu
+    let currentActions = [];
+
+    const roomNameEl = document.getElementById('room-name');
+    const descriptionEl = document.getElementById('description');
+    const messageEl = document.getElementById('message');
+    const actionsEl = document.getElementById('actions');
+    const inventoryEl = document.getElementById('inventory');
+    const inventoryWrap = document.getElementById('inventory-wrap');
+    const winEl = document.getElementById('win');
+    const contextLabelEl = document.getElementById('context-label');
+    const sceneWrapEl = document.getElementById('scene-wrap');
+    const restartBtn = document.getElementById('btn-restart');
+    const menuBtn = document.getElementById('btn-menu');
+
+    function getAdventure(id) { return ADVENTURES.find(a => a.id === id); }
+
+    function showMenu() {
+      currentState = null;
+      render();
+    }
+
+    function startAdventure(id) {
+      const adv = getAdventure(id);
+      currentState = adv.create();
+      render();
+    }
+
+    function startRandom() {
+      startAdventure(pick(ADVENTURES).id);
+    }
+
+    function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+    function sceneSVG() {
+      // Menu scene
+      if (!currentState) {
+        return `
+        <svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Übersicht: Hütte, Wald und Leuchtturm">
+          <defs>
+            <linearGradient id="msky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#20324f"/><stop offset="100%" stop-color="#7f9a83"/></linearGradient>
+            <linearGradient id="mwood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9a6235"/><stop offset="100%" stop-color="#5b3317"/></linearGradient>
+          </defs>
+          <rect width="720" height="260" fill="url(#msky)"/>
+          <circle cx="88" cy="58" r="24" fill="#ffe8a3" opacity="0.95"/>
+          <path d="M0 170 C90 140,170 165,260 135 C340 110,430 150,520 120 C610 95,660 120,720 110 L720 260 L0 260 Z" fill="#56745a"/>
+          <path d="M0 205 C100 185,180 205,280 180 C380 155,470 195,560 170 C640 150,690 175,720 165 L720 260 L0 260 Z" fill="#3f5d45"/>
+          <!-- hut -->
+          <g transform="translate(90,112)"><rect x="24" y="44" width="96" height="64" rx="4" fill="url(#mwood)"/><path d="M14 48 L72 4 L130 48 Z" fill="#6f3f1f"/><rect x="64" y="72" width="18" height="36" rx="3" fill="#e7cf8f"/><rect x="36" y="60" width="18" height="16" rx="3" fill="#ffeaa8"/><rect x="90" y="60" width="18" height="16" rx="3" fill="#ffeaa8"/></g>
+          <!-- forest -->
+          <g transform="translate(360,96)"><rect x="22" y="52" width="14" height="52" rx="3" fill="#6a4528"/><ellipse cx="29" cy="40" rx="28" ry="24" fill="#2f6a42"/><ellipse cx="29" cy="20" rx="20" ry="18" fill="#4b8a57"/></g>
+          <g transform="translate(420,112)"><rect x="20" y="50" width="12" height="42" rx="3" fill="#6a4528"/><ellipse cx="26" cy="40" rx="22" ry="20" fill="#2e5f3d"/><ellipse cx="26" cy="24" rx="16" ry="15" fill="#447f52"/></g>
+          <path d="M350 220 C370 205, 395 200, 410 185" fill="none" stroke="#eadfae" stroke-width="6" stroke-linecap="round" opacity="0.7"/>
+          <!-- lighthouse -->
+          <g transform="translate(585,78)"><path d="M28 138 L68 138 L60 40 L36 40 Z" fill="#efe6d2"/><path d="M31 116 L65 116 L63 98 L33 98 Z" fill="#d95c5c" opacity=".9"/><path d="M34 80 L62 80 L60 62 L36 62 Z" fill="#d95c5c" opacity=".9"/><rect x="32" y="28" width="32" height="14" rx="2" fill="#2f3a4a"/><rect x="42" y="14" width="12" height="12" rx="2" fill="#fff1a8"/><path d="M54 20 L110 6 L110 34 Z" fill="#fff3a8" opacity="0.2"/></g>
+          <text x="360" y="248" font-family="Georgia,serif" font-size="18" fill="#f3ecd8" text-anchor="middle" opacity="0.9">Wähle dein Abenteuer</text>
+        </svg>`;
+      }
+
+      const adv = currentState.adventureId;
+      const room = currentState.room;
+      const s = currentState;
+      const v = s.visual || {};
+      const mood = v.mood || 'day';
+      const skyTop = mood==='night' ? '#152033' : mood==='sunset' ? '#5a3a5a' : mood==='dawn' ? '#6a5a7a' : mood==='mist' ? '#7a8a96' : mood==='storm' ? '#2a3442' : '#243a5a';
+      const skyBot = mood==='night' ? '#445a70' : mood==='sunset' ? '#e08a5a' : mood==='dawn' ? '#d8a07a' : mood==='mist' ? '#b7c3c8' : mood==='storm' ? '#596775' : '#8aa08a';
+      const sunColor = (mood==='sunset'||mood==='dawn') ? '#ffb36a' : '#ffe8a3';
+      const sunY = (mood==='sunset') ? 95 : 55;
+      const showStars = (mood==='night' || mood==='storm' || (adv==='turm' && mood!=='dawn'));
+
+      // Common defs
+      const defs = `
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${skyTop}"/><stop offset="100%" stop-color="${skyBot}"/></linearGradient>
+          <linearGradient id="night" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#152033"/><stop offset="100%" stop-color="#445a70"/></linearGradient>
+          <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a0663a"/><stop offset="100%" stop-color="#5a3318"/></linearGradient>
+          <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6a825f"/><stop offset="100%" stop-color="#445a3f"/></linearGradient>
+          <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#8a6a4a"/><stop offset="100%" stop-color="#6a4e35"/></linearGradient>
+          <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c9b28a"/><stop offset="100%" stop-color="#a88f67"/></linearGradient>
+          <filter id="glow"><feGaussianBlur stdDeviation="2.5" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>`;
+
+      // HUETTE
+      if (adv === 'huette') {
+        if (room === 'stube') {
+          const lampAction = (!s.flags.lampFilled) ? 'take-lamp' : 'take-lamp';
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Stube">${defs}
+            <rect width="720" height="260" fill="url(#wall)"/>
+            <rect x="0" y="185" width="720" height="75" fill="url(#floor)"/>
+            <rect x="0" y="180" width="720" height="8" fill="#7a5a3c"/>
+            <!-- window -->
+            <rect x="70" y="45" width="110" height="85" rx="4" fill="${mood==='night' ? '#2a3f5f' : mood==='sunset' ? '#d89a6a' : '#9fc2e8'}"/>
+            ${mood==='night' ? '<g fill="#fff7cc"><circle cx="95" cy="62" r="1.5"/><circle cx="150" cy="58" r="1.2"/><circle cx="130" cy="105" r="1"/></g><circle cx="100" cy="70" r="8" fill="#ffeaa8" opacity="0.9"/>' : `<circle cx="100" cy="${mood==='sunset' ? 95 : 70}" r="10" fill="${mood==='sunset' ? '#ffb06a' : '#ffeaa8'}" opacity="0.8"/>`}
+            <rect x="122" y="45" width="6" height="85" fill="#7a5a3c"/>
+            <rect x="70" y="84" width="110" height="6" fill="#7a5a3c"/>
+            <rect x="64" y="130" width="122" height="10" rx="2" fill="#7a5a3c"/>
+            <!-- lamp on wall -->
+            <g ${!s.flags.lampFilled ? 'data-scene-action="take-lamp"' : ''} transform="translate(250,70)">
+              <rect x="18" y="0" width="6" height="28" fill="#8a6a3a"/>
+              <path d="M10 28 L32 28 L28 58 L14 58 Z" fill="${s.flags.lampLit ? '#ffd97a' : (s.flags.lampFilled ? '#d8c88a' : '#b8b0a0')}" stroke="#7a6a4a" stroke-width="2"/>
+              <rect x="14" y="58" width="14" height="6" rx="2" fill="#7a6a4a"/>
+              ${s.flags.lampLit ? '<circle cx="21" cy="42" r="8" fill="#ffe8a0" opacity="0.8"/>' : ''}
+              <text x="21" y="78" font-family="Georgia,serif" font-size="11" fill="#6a4a2a" text-anchor="middle">${s.flags.lampLit ? 'brennt' : (s.flags.lampFilled ? 'gefüllt' : 'leer')}</text>
+            </g>
+            <!-- table -->
+            <rect x="300" y="150" width="170" height="16" rx="3" fill="url(#wood)"/>
+            <rect x="320" y="166" width="14" height="54" fill="#6a4425"/>
+            <rect x="436" y="166" width="14" height="54" fill="#6a4425"/>
+            <!-- note on table -->
+            <g data-scene-action="note" transform="translate(355,128) rotate(-4)">
+              <rect width="52" height="34" rx="2" fill="#f6efcf" stroke="#d8c89a"/>
+              <line x1="8" y1="10" x2="42" y2="10" stroke="#b8a87a" stroke-width="2"/>
+              <line x1="8" y1="18" x2="36" y2="18" stroke="#b8a87a" stroke-width="2"/>
+              <line x1="8" y1="26" x2="28" y2="26" stroke="#b8a87a" stroke-width="2"/>
+            </g>
+            ${s.flags.hasNote ? '<text x="382" y="122" font-family="Georgia,serif" font-size="14" fill="#6a4a2a">gelesen</text>' : ''}
+            ${!s.flags.hasCandle ? '<g data-scene-action="take-candle" transform="translate(430,118)"><rect x="0" y="10" width="14" height="34" rx="4" fill="#f2e6c8" stroke="#d8c89a"/><path d="M7 0 C11 6, 11 10, 7 14 C3 10, 3 6, 7 0 Z" fill="#f2a040"/><ellipse cx="7" cy="18" rx="4" ry="2" fill="#efe0b8" opacity="0.6"/></g>' : ''}
+            <!-- doors -->
+            <g data-scene-action="go-kammer"><rect x="500" y="75" width="52" height="115" rx="4" fill="#7a5a44" stroke="#5a3a28" stroke-width="3"/><circle cx="542" cy="135" r="3" fill="#e7cf8f"/><text x="526" y="210" font-family="Georgia,serif" font-size="12" fill="#5a3a1f" text-anchor="middle">Kammer</text></g>
+            <g data-scene-action="go-kueche"><rect x="560" y="70" width="70" height="120" rx="4" fill="#7a4e2e" stroke="#5a3318" stroke-width="3"/><circle cx="618" cy="132" r="3" fill="#e7cf8f"/><text x="595" y="210" font-family="Georgia,serif" font-size="13" fill="#5a3a1f" text-anchor="middle">Küche</text></g>
+            <g data-scene-action="go-garten"><rect x="650" y="70" width="55" height="120" rx="4" fill="#6e7a5a" stroke="#556246" stroke-width="3"/><circle cx="661" cy="132" r="3" fill="#e7cf8f"/><text x="677" y="210" font-family="Georgia,serif" font-size="13" fill="#5a3a1f" text-anchor="middle">Garten</text></g>
+            <ellipse cx="385" cy="228" rx="120" ry="18" fill="${v.flowers==='blue' ? '#6a7a8a' : v.flowers==='yellow' ? '#8a7a4a' : '#8a5a4a'}" opacity="0.55"/>
+            ${v.cat ? '<g transform="translate(470,196)"><ellipse cx="18" cy="12" rx="18" ry="10" fill="#6a5a52"/><circle cx="34" cy="6" r="7" fill="#6a5a52"/><polygon points="29,-1 32,5 26,5" fill="#6a5a52"/><polygon points="37,-1 40,5 34,5" fill="#6a5a52"/><path d="M-5 14 C-15 8,-18 0,-12 -2" fill="none" stroke="#6a5a52" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="5" r="1" fill="#1a1a1a"/></g>' : ''}
+          </svg>`;
+        }
+        if (room === 'kueche') {
+          // key puzzle is candle-based
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Küche">${defs}
+            <rect width="720" height="260" fill="#bfae8a"/>
+            <rect x="0" y="185" width="720" height="75" fill="url(#floor)"/>
+            <rect x="0" y="180" width="720" height="8" fill="#7a5a3c"/>
+            <!-- shelves -->
+            <rect x="430" y="55" width="220" height="10" rx="2" fill="#7a5635"/>
+            <rect x="430" y="100" width="220" height="10" rx="2" fill="#7a5635"/>
+            <rect x="450" y="28" width="20" height="27" rx="3" fill="#8ea7b8"/><rect x="478" y="32" width="18" height="23" rx="3" fill="#a8c0a0"/>
+            <rect x="505" y="25" width="22" height="30" rx="3" fill="#c9b28a"/><rect x="540" y="73" width="26" height="27" rx="3" fill="#9fb3c8"/>
+            <!-- oven -->
+            <g data-scene-action="${!s.flags.ovenLit ? 'light-oven' : (s.flags.hasCandle && !s.flags.candleMelted ? 'melt-candle' : (s.flags.candleMelted && !s.flags.hasHotKey && !s.flags.hasKey ? 'grab-hot-key' : 'light-oven'))}" transform="translate(120,70)">
+              <rect x="0" y="20" width="170" height="140" rx="8" fill="#6d6a66"/>
+              <rect x="12" y="0" width="146" height="28" rx="6" fill="#7a7772"/>
+              <rect x="25" y="55" width="120" height="70" rx="6" fill="#3f3c3a"/>
+              <rect x="32" y="62" width="106" height="56" rx="4" fill="${s.flags.ovenLit ? '#7a3f1a' : '#3a2a22'}"/>
+              ${s.flags.ovenLit ? '<path d="M50 105 C65 85, 80 110, 95 88 C110 72, 125 96, 135 82" fill="none" stroke="#f2a45a" stroke-width="4" stroke-linecap="round" opacity="0.9"/><path d="M60 108 C72 94, 86 112, 100 94 C112 80, 124 100, 130 90" fill="none" stroke="#ffd27a" stroke-width="3" stroke-linecap="round" opacity="0.9"/>' : ''}
+              <rect x="118" y="38" width="30" height="6" rx="3" fill="#cfc8bc"/>
+              <rect x="20" y="135" width="130" height="14" rx="4" fill="#555250"/>
+            </g>
+            ${s.flags.candleMelted && !s.flags.hasHotKey && !s.flags.hasKey ? '<g data-scene-action="grab-hot-key" transform="translate(170,108)"><path d="M0 18 C18 10, 40 24, 60 14 C75 8, 90 16, 100 10 L100 34 L0 34 Z" fill="#f2dca8" opacity="0.8"/><path d="M20 18 L55 18 L62 10 L72 18 L68 26 L24 26 Z" fill="#c9a24a" stroke="#8a6a1a" stroke-width="2"/></g>' : ''}
+            ${s.flags.tongsLocation==='kueche' && !s.flags.hasTongs ? '<g data-scene-action="take-tongs" transform="translate(470,150)"><rect x="0" y="0" width="90" height="40" rx="4" fill="#8a6a4a" stroke="#6a4a2a" stroke-width="2"/><path d="M20 10 L70 10 M20 30 L70 30" stroke="#6a4a2a" stroke-width="2"/><path d="M70 18 L110 -5 M70 22 L110 45" stroke="#9aa3aa" stroke-width="5" stroke-linecap="round"/></g>' : ''}
+            <!-- firewood -->
+            <g fill="#8a5a35" stroke="#6a3f20" stroke-width="2"><ellipse cx="360" cy="210" rx="34" ry="8"/><ellipse cx="360" cy="200" rx="34" ry="8"/><ellipse cx="360" cy="190" rx="34" ry="8"/></g>
+            ${(s.flags.lampFilled && !s.flags.lampLit && s.flags.ovenLit) ? '<g data-scene-action="light-lamp" transform="translate(440,170)"><path d="M10 10 L32 10 L28 40 L14 40 Z" fill="#d8c88a" stroke="#7a6a4a" stroke-width="2"/><rect x="14" y="40" width="14" height="6" rx="2" fill="#7a6a4a"/><text x="21" y="60" font-family="Georgia,serif" font-size="11" fill="#6a4a2a" text-anchor="middle">Lampe anzünden</text></g>' : ''}
+            ${s.flags.lampLit ? '<g transform="translate(440,170)"><path d="M10 10 L32 10 L28 40 L14 40 Z" fill="#ffd97a" stroke="#7a6a4a" stroke-width="2"/><rect x="14" y="40" width="14" height="6" rx="2" fill="#7a6a4a"/><circle cx="21" cy="24" r="8" fill="#ffe8a0" opacity="0.8"/></g>' : ''}
+          </svg>`;
+        }
+        if (room === 'kammer') {
+          const tongsHere = (s.flags.tongsLocation === 'kammer' && !s.flags.hasTongs);
+          const oilHere = (!s.flags.hasOil && !s.flags.lampFilled && !s.flags.lampLit);
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kammer">${defs}
+            <rect width="720" height="260" fill="#b8a88a"/>
+            <rect x="0" y="185" width="720" height="75" fill="url(#floor)"/>
+            <!-- shelf/books -->
+            <rect x="500" y="40" width="150" height="150" rx="4" fill="#7a5635"/>
+            <rect x="510" y="50" width="130" height="8" fill="#6a4528"/>
+            <rect x="510" y="90" width="130" height="8" fill="#6a4528"/>
+            <rect x="510" y="130" width="130" height="8" fill="#6a4528"/>
+            <rect x="518" y="62" width="14" height="28" fill="#8b5a5a"/><rect x="535" y="58" width="12" height="32" fill="#5f7a8a"/><rect x="550" y="64" width="16" height="26" fill="#7a8a5f"/>
+            <rect x="518" y="102" width="18" height="28" fill="#9a7a5a"/><rect x="540" y="106" width="12" height="24" fill="#6a6f8a"/>
+            <!-- boxes -->
+            <rect x="70" y="120" width="90" height="70" rx="4" fill="#9a744d" stroke="#6f4f31" stroke-width="3"/>
+            <line x1="115" y1="120" x2="115" y2="190" stroke="#6f4f31" stroke-width="3"/>
+            <rect x="170" y="145" width="70" height="45" rx="4" fill="#8e6844" stroke="#6f4f31" stroke-width="3"/>
+            <!-- chest -->
+            <g data-scene-action="search-chest" transform="translate(300,130)">
+              <path d="M10 40 L10 95 Q10 110 25 110 L175 110 Q190 110 190 95 L190 40 Z" fill="#8a5a2e" stroke="#5a3318" stroke-width="4"/>
+              <path d="M10 40 Q100 -10 190 40 Z" fill="#a06a3a" stroke="#5a3318" stroke-width="4"/>
+              <rect x="92" y="45" width="16" height="20" rx="3" fill="#d8b24a" stroke="#8a6a1a" stroke-width="2"/>
+              <rect x="18" y="72" width="164" height="8" rx="2" fill="#6a3f1d" opacity="0.5"/>
+            </g>
+            ${tongsHere ? '<g data-scene-action="take-tongs" transform="translate(250,210)"><path d="M0 0 L55 25 M0 25 L55 0" stroke="#9aa3aa" stroke-width="6" stroke-linecap="round"/><circle cx="58" cy="12" r="5" fill="#8a8a8a"/></g><text x="320" y="228" font-family="Georgia,serif" font-size="14" fill="#6a4a1a">Zange</text>' : ''}
+            ${oilHere ? '<g data-scene-action="take-oil" transform="translate(575,150)"><rect x="6" y="10" width="20" height="30" rx="4" fill="#d6c05a" stroke="#9a8430" stroke-width="2"/><rect x="12" y="2" width="8" height="10" rx="2" fill="#c8b050"/><text x="16" y="55" font-family="Georgia,serif" font-size="11" fill="#5a4a1a" text-anchor="middle">Öl</text></g>' : ''}
+            <!-- cobweb -->
+            <path d="M0 0 L90 0 L0 70 Z" fill="none" stroke="#e8e4da" stroke-width="1.5" opacity="0.6"/>
+            <path d="M0 0 L60 0 L0 45 M0 0 L30 0 L0 22 M20 0 L0 15 M45 0 L0 35 M70 0 L0 55" fill="none" stroke="#e8e4da" stroke-width="1" opacity="0.5"/>
+            <g data-scene-action="go-stube"><rect x="20" y="90" width="40" height="100" rx="4" fill="#7a5a44" stroke="#5a3a28" stroke-width="2"/><text x="40" y="210" font-family="Georgia,serif" font-size="11" fill="#5a3a1f" text-anchor="middle">Stube</text></g>
+          </svg>`;
+        }
+        if (room === 'garten') {
+          const stars = showStars ? `<g fill="#fff7cc"><circle cx="60" cy="40" r="1.8"/><circle cx="140" cy="70" r="1.2"/><circle cx="240" cy="35" r="1.6"/><circle cx="360" cy="55" r="1.2"/><circle cx="500" cy="30" r="1.7"/></g>` : '';
+          const gateAction = s.won ? 'restart' : (s.flags.gateUnlocked ? 'open-gate' : (s.flags.hasKey && s.flags.gateSeen ? 'use-key' : 'inspect-gate'));
+          const dark = !s.flags.lampLit && !s.flags.gateSeen && !s.won;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Garten">${defs}
+            <rect width="720" height="260" fill="url(#sky)"/>
+            ${stars}
+            <circle cx="620" cy="${sunY}" r="22" fill="${sunColor}"/>
+            <path d="M0 170 C100 145, 190 170, 290 145 C390 120, 500 160, 620 140 C670 132,700 140,720 136 L720 260 L0 260 Z" fill="#6b8a5f"/>
+            <path d="M0 210 C100 195, 220 215, 340 195 C450 178, 560 210, 720 190 L720 260 L0 260 Z" fill="#4f6f47"/>
+            ${dark ? '<rect width="720" height="260" fill="#1a2230" opacity="0.35"/>' : ''}
+            <!-- fence/gate -->
+            <g data-scene-action="${gateAction}" transform="translate(430,95)">
+              <rect x="0" y="20" width="220" height="110" fill="none"/>
+              <rect x="10" y="30" width="12" height="110" fill="#8a6038"/>
+              <rect x="50" y="30" width="12" height="110" fill="#8a6038"/>
+              <rect x="170" y="30" width="12" height="110" fill="#8a6038"/>
+              <rect x="210" y="30" width="12" height="110" fill="#8a6038"/>
+              <rect x="0" y="50" width="230" height="10" rx="2" fill="#9a7046"/>
+              <rect x="0" y="100" width="230" height="10" rx="2" fill="#9a7046"/>
+              <rect x="78" y="40" width="76" height="100" rx="3" fill="#7a5632" stroke="#5a3a1f" stroke-width="3"/>
+              <circle cx="142" cy="92" r="4" fill="#d8b24a"/>
+              ${s.flags.gateUnlocked ? '<text x="116" y="150" font-family="Georgia,serif" font-size="13" fill="#f6efcf" text-anchor="middle">offen</text>' : '<rect x="132" y="84" width="12" height="16" rx="2" fill="#b8a06a" stroke="#7a6a3a"/>'}
+              ${dark ? '<text x="116" y="20" font-family="Georgia,serif" font-size="12" fill="#f3ecd8" text-anchor="middle">zu dunkel</text>' : ''}
+            </g>
+            <!-- bucket of water -->
+            <g data-scene-action="${s.flags.hasHotKey && !s.flags.hasKey ? 'cool-key' : 'look-bucket'}" transform="translate(260,185)">
+              <path d="M10 10 L18 55 L62 55 L70 10 Z" fill="#8a8f96" stroke="#6a7078" stroke-width="3"/>
+              <ellipse cx="40" cy="10" rx="30" ry="8" fill="#9aa3aa" stroke="#6a7078" stroke-width="2"/>
+              <ellipse cx="40" cy="14" rx="24" ry="5" fill="#7fc0e8" opacity="0.9"/>
+              <path d="M10 10 C10 -10, 70 -10, 70 10" fill="none" stroke="#7a8088" stroke-width="3"/>
+              ${s.flags.hasHotKey && !s.flags.hasKey ? '<path d="M30 2 L40 -10 L50 2" fill="none" stroke="#d8eefc" stroke-width="2" opacity="0.8"/>' : ''}
+            </g>
+            ${s.flags.hasHotKey && !s.flags.hasKey ? '<text x="300" y="178" font-family="Georgia,serif" font-size="13" fill="#fff2bf" text-anchor="middle">Wasser kühlt!</text>' : ''}
+            ${s.flags.lampLit ? '<g transform="translate(180,170)"><path d="M10 10 L32 10 L28 40 L14 40 Z" fill="#ffd97a" stroke="#7a6a4a" stroke-width="2"/><rect x="14" y="40" width="14" height="6" rx="2" fill="#7a6a4a"/><circle cx="21" cy="24" r="8" fill="#ffe8a0" opacity="0.9"/><circle cx="21" cy="24" r="28" fill="#ffe8a0" opacity="0.12"/></g>' : ''}
+            <!-- flowers / plants -->
+            <g>
+              <rect x="120" y="170" width="8" height="45" fill="#4f7a3f"/>
+              <circle cx="124" cy="160" r="10" fill="${v.flowers==='yellow' ? '#e6c84a' : v.flowers==='blue' ? '#7aa7d8' : '#d86a8a'}"/><circle cx="114" cy="168" r="8" fill="${v.flowers==='yellow' ? '#f0d86a' : v.flowers==='blue' ? '#95bce6' : '#e07a98'}"/><circle cx="134" cy="168" r="8" fill="${v.flowers==='yellow' ? '#f0d86a' : v.flowers==='blue' ? '#95bce6' : '#e07a98'}"/>
+              <circle cx="124" cy="168" r="4" fill="#f7dd7a"/>
+            </g>
+            ${v.cat ? '<g transform="translate(560,210)"><ellipse cx="18" cy="12" rx="18" ry="10" fill="#6a5a52"/><circle cx="34" cy="6" r="7" fill="#6a5a52"/><polygon points="29,-1 32,5 26,5" fill="#6a5a52"/><polygon points="37,-1 40,5 34,5" fill="#6a5a52"/><path d="M-5 14 C-15 8,-18 0,-12 -2" fill="none" stroke="#6a5a52" stroke-width="3" stroke-linecap="round"/><circle cx="36" cy="5" r="1" fill="#1a1a1a"/></g>' : ''}
+            ${s.won ? '<text x="360" y="40" font-family="Georgia,serif" font-size="28" fill="#fff6cf" text-anchor="middle">Frei!</text>' : ''}
+          </svg>`;
+        }
+      }
+
+      // WALD
+      if (adv === 'wald') {
+        const sky = `<rect width="720" height="260" fill="url(#sky)"/>${(mood==='night'||mood==='mist') ? '<g fill="#fff7cc"><circle cx="60" cy="40" r="1.8"/><circle cx="140" cy="70" r="1.2"/><circle cx="240" cy="35" r="1.6"/><circle cx="500" cy="30" r="1.7"/><circle cx="640" cy="60" r="1.3"/></g>' : ''}<circle cx="90" cy="${sunY}" r="20" fill="${sunColor}" opacity="${mood==='mist' ? 0.5 : 1}"/><path d="M0 165 C90 140,170 165,260 140 C350 115,450 155,560 130 C640 110,690 130,720 120 L720 260 L0 260 Z" fill="${mood==='mist' ? '#7a8a7a' : mood==='sunset' ? '#6a6f5a' : '#5f7f5a'}"/><path d="M0 210 C100 190,220 215,340 195 C450 175,560 210,720 190 L720 260 L0 260 Z" fill="${mood==='mist' ? '#5f7060' : mood==='sunset' ? '#4a5542' : '#446346'}"/>`;
+        const trees = (x,y,scale=1) => `<g transform="translate(${x},${y}) scale(${scale})"><rect x="22" y="52" width="14" height="52" rx="3" fill="#6a4528"/><ellipse cx="29" cy="40" rx="28" ry="24" fill="#2f6a42"/><ellipse cx="29" cy="20" rx="20" ry="18" fill="#4b8a57"/></g>`;
+        if (room === 'lichtung') {
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Waldlichtung">${defs}${sky}
+            ${trees(40,90)}${trees(120,110,0.9)}${trees(560,90)}${trees(630,115,0.85)}
+            <path d="M360 240 C360 220, 340 210, 320 190" fill="none" stroke="#eadfae" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+            <path d="M360 240 C365 220, 390 205, 420 188" fill="none" stroke="#eadfae" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+            <path d="M360 240 C360 220, 360 205, 360 185" fill="none" stroke="#eadfae" stroke-width="7" stroke-linecap="round" opacity="0.7"/>
+            <!-- sign stone -->
+            <g data-scene-action="clue" transform="translate(315,165)"><ellipse cx="45" cy="45" rx="55" ry="20" fill="#8a8a80"/><ellipse cx="45" cy="38" rx="48" ry="18" fill="#a3a39a"/><text x="45" y="43" font-family="Georgia,serif" font-size="13" fill="#4a4a44" text-anchor="middle">Hinweis</text></g>
+            <g data-scene-action="go-baum"><circle cx="260" cy="185" r="18" fill="transparent"/><text x="250" y="175" font-family="Georgia,serif" font-size="12" fill="#f3ecd8">Baum</text></g>
+            <g data-scene-action="go-beeren"><circle cx="470" cy="185" r="18" fill="transparent"/><text x="455" y="175" font-family="Georgia,serif" font-size="12" fill="#f3ecd8">Beeren</text></g>
+            <g data-scene-action="go-bach"><circle cx="365" cy="150" r="18" fill="transparent"/><text x="350" y="145" font-family="Georgia,serif" font-size="12" fill="#f3ecd8">Bach</text></g>
+            ${v.animal==='bird' ? '<g><path d="M500 60 C515 48, 535 48, 550 60" fill="none" stroke="#3a2f24" stroke-width="3"/><path d="M540 78 C555 66, 575 66, 590 78" fill="none" stroke="#3a2f24" stroke-width="3"/></g>' : v.animal==='deer' ? '<g transform="translate(500,170)"><ellipse cx="30" cy="25" rx="34" ry="16" fill="#9a7652"/><rect x="10" y="35" width="5" height="24" fill="#7a5a3a"/><rect x="45" y="35" width="5" height="24" fill="#7a5a3a"/><circle cx="62" cy="16" r="10" fill="#9a7652"/><path d="M58 6 L54 -6 M58 6 L62 -8 M66 6 L70 -6 M66 6 L64 -8" stroke="#7a5a3a" stroke-width="2"/></g>' : ''}
+            ${v.mushrooms ? '<g><ellipse cx="250" cy="235" rx="10" ry="6" fill="#d85a4a"/><rect x="247" y="235" width="6" height="10" fill="#f0e6cf"/><ellipse cx="275" cy="240" rx="7" ry="4" fill="#e07a5a"/><rect x="273" y="240" width="4" height="7" fill="#f0e6cf"/></g>' : ''}
+            <text x="360" y="40" font-family="Georgia,serif" font-size="24" fill="#f3ecd8" text-anchor="middle">Drei Wege</text>
+          </svg>`;
+        }
+        if (room === 'baum') {
+          const hasStone = s.flags.variant === 'moos' && !s.flags.hasStone;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alter Baum">${defs}${sky}
+            <g transform="translate(280,40)"><rect x="55" y="70" width="50" height="120" rx="8" fill="#6a4528"/><ellipse cx="80" cy="55" rx="85" ry="45" fill="#2f6a42"/><ellipse cx="55" cy="25" rx="50" ry="35" fill="#3f7f4f"/><ellipse cx="120" cy="25" rx="45" ry="32" fill="#4a8f5a"/></g>
+            ${trees(70,110,0.8)}${trees(600,120,0.9)}
+            <g data-scene-action="search-tree"><ellipse cx="360" cy="225" rx="140" ry="26" fill="#7a9a6a" opacity="0.7"/><ellipse cx="340" cy="228" rx="90" ry="16" fill="#6f8e62" opacity="0.8"/></g>
+            ${hasStone ? '<circle cx="395" cy="225" r="8" fill="#bfc7cf" stroke="#8a9298" stroke-width="2"/><text x="430" y="215" font-family="Georgia,serif" font-size="14" fill="#f3ecd8">glänzt</text>' : ''}
+            ${s.flags.hasFeather ? '' : '<g data-scene-action="take-feather" transform="translate(500,200)"><path d="M0 20 C20 0, 45 0, 60 10 C40 12, 20 20, 0 20 Z" fill="#7ac0d8"/><line x1="0" y1="20" x2="58" y2="10" stroke="#4a8aa0" stroke-width="2"/></g>'}
+          </svg>`;
+        }
+        if (room === 'bach') {
+          const hasStone = s.flags.variant === 'wasser' && !s.flags.hasStone;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bachufer">${defs}${sky}
+            ${trees(40,100)}${trees(620,95,0.9)}
+            <path d="M260 120 C300 150, 290 180, 340 210 C380 235, 420 245, 470 260 L300 260 C260 245, 220 220, 200 190 C180 160, 210 135, 260 120 Z" fill="#6fb6d8" opacity="0.85"/>
+            <path d="M285 145 C315 170, 305 195, 350 220" fill="none" stroke="#d8f2ff" stroke-width="4" opacity="0.8"/>
+            <path d="M320 140 C345 165, 335 190, 380 220" fill="none" stroke="#d8f2ff" stroke-width="3" opacity="0.7"/>
+            <g data-scene-action="search-water"><ellipse cx="240" cy="225" rx="34" ry="12" fill="#8a8a7f"/><ellipse cx="430" cy="235" rx="40" ry="14" fill="#9a9a8f"/>${hasStone ? '<ellipse cx="350" cy="205" rx="12" ry="8" fill="#d3d8de" stroke="#9aa3aa" stroke-width="2"/>' : ''}</g>
+            <text x="360" y="45" font-family="Georgia,serif" font-size="22" fill="#f3ecd8" text-anchor="middle">Plätscherndes Wasser</text>
+          </svg>`;
+        }
+        if (room === 'beeren') {
+          const hasStone = s.flags.variant === 'beeren' && !s.flags.hasStone;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Beerenbusch">${defs}${sky}
+            ${trees(60,95,0.85)}${trees(590,100)}
+            <g data-scene-action="search-berries" transform="translate(260,120)">
+              <ellipse cx="100" cy="70" rx="120" ry="60" fill="#3f7a4a"/>
+              <ellipse cx="60" cy="45" rx="70" ry="45" fill="#4a8a57"/>
+              <ellipse cx="150" cy="45" rx="70" ry="45" fill="#4a8a57"/>
+              ${[ [40,60],[70,80],[95,55],[130,75],[160,60],[120,95],[60,100],[170,95],[25,75],[185,75] ].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#d94a5a"/>`).join('')}
+            </g>
+            ${hasStone ? '<circle cx="360" cy="238" r="9" fill="#bfc7cf" stroke="#8a9298" stroke-width="2"/>' : ''}
+            <g transform="translate(520,150)"><path d="M0 18 C10 5, 20 5, 30 18 C20 16, 10 16, 0 18 Z" fill="#8a6a4a"/><circle cx="15" cy="10" r="4" fill="#d86a5a"/></g>
+            ${!s.flags.hasVine ? '<g data-scene-action="take-vine" transform="translate(470,140)"><path d="M0 0 C10 30, -10 50, 10 80" fill="none" stroke="#6a8a3a" stroke-width="5" stroke-linecap="round"/><path d="M10 80 C20 90, 35 85, 30 75" fill="none" stroke="#6a8a3a" stroke-width="4"/></g>' : ''}
+            ${v.mushrooms ? '<g><ellipse cx="180" cy="238" rx="9" ry="5" fill="#d85a4a"/><rect x="177" y="238" width="6" height="9" fill="#f0e6cf"/></g>' : ''}
+            ${v.animal==='bird' ? '<path d="M140 80 C155 68, 175 68, 190 80" fill="none" stroke="#3a2f24" stroke-width="3"/>' : ''}
+          </svg>`;
+        }
+        if (room === 'dorfweg') {
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Dorfweg">${defs}${sky}
+            ${trees(40,90)}${trees(610,95)}
+            <path d="M300 260 C330 220, 390 210, 430 170 C470 130, 520 120, 560 110" fill="none" stroke="#d8c89a" stroke-width="18" stroke-linecap="round" opacity="0.45"/>
+            <path d="M300 260 C330 220, 390 210, 430 170 C470 130, 520 120, 560 110" fill="none" stroke="#efe4b8" stroke-width="8" stroke-linecap="round" opacity="0.5"/>
+            <!-- stone plate -->
+            <g data-scene-action="${s.flags.hasStone ? 'place-stone' : 'inspect-plate'}" transform="translate(390,165)"><ellipse cx="55" cy="40" rx="70" ry="24" fill="#8f8f86"/><ellipse cx="55" cy="32" rx="62" ry="20" fill="#a8a8a0"/><ellipse cx="55" cy="32" rx="18" ry="8" fill="#7f7f78" stroke="#6a6a64" stroke-width="2"/>
+            ${s.flags.hasStone ? '<ellipse cx="55" cy="32" rx="16" ry="7" fill="#c9d2da"/>' : ''}</g>
+            <!-- village in distance -->
+            <g opacity="0.9">
+              <rect x="540" y="92" width="28" height="24" fill="#c9b28a"/><path d="M536 92 L554 76 L572 92 Z" fill="#a05a3a"/>
+              <rect x="575" y="96" width="24" height="20" fill="#c9b28a"/><path d="M572 96 L587 82 L602 96 Z" fill="#a05a3a"/>
+              <rect x="606" y="90" width="30" height="26" fill="#c9b28a"/><path d="M602 90 L621 72 L640 90 Z" fill="#a05a3a"/>
+            </g>
+            ${s.won ? '<text x="360" y="45" font-family="Georgia,serif" font-size="28" fill="#fff6cf" text-anchor="middle">Das Dorf!</text>' : ''}
+          </svg>`;
+        }
+      }
+
+      // TURM
+      if (adv === 'turm') {
+        const darkSky = `<rect width="720" height="260" fill="url(#night)"/>${mood==='dawn' ? '<rect width="720" height="260" fill="url(#sky)" opacity="0.55"/>' : ''}<path d="M0 190 C120 175,220 200,340 182 C470 162,580 195,720 175 L720 260 L0 260 Z" fill="${mood==='storm' ? '#34424d' : mood==='dawn' ? '#5a6a6a' : '#3f5563'}"/>`;
+        const stars = `${(mood!=='dawn') ? '<g fill="#fff7cc"><circle cx="60" cy="40" r="1.8"/><circle cx="140" cy="70" r="1.2"/><circle cx="240" cy="35" r="1.6"/><circle cx="360" cy="55" r="1.2"/><circle cx="500" cy="30" r="1.7"/><circle cx="640" cy="60" r="1.3"/></g>' : '<circle cx="560" cy="70" r="18" fill="#ffcf8a" opacity="0.9"/>'}${(v.moon && mood!=='dawn') ? '<circle cx="560" cy="58" r="18" fill="#f3e7b0"/><circle cx="567" cy="53" r="15" fill="#1a2940" opacity="0.25"/>' : ''}${mood==='storm' ? '<g stroke="#a8bfd0" stroke-width="1.5" opacity="0.35"><line x1="30" y1="20" x2="20" y2="45"/><line x1="90" y1="40" x2="80" y2="65"/><line x1="150" y1="15" x2="140" y2="40"/><line x1="210" y1="35" x2="200" y2="60"/><line x1="270" y1="20" x2="260" y2="45"/><line x1="330" y1="40" x2="320" y2="65"/><line x1="390" y1="15" x2="380" y2="40"/><line x1="450" y1="35" x2="440" y2="60"/><line x1="510" y1="20" x2="500" y2="45"/><line x1="570" y1="40" x2="560" y2="65"/><line x1="630" y1="15" x2="620" y2="40"/><line x1="690" y1="35" x2="680" y2="60"/></g>' : ''}${v.boat ? '<g transform="translate(520,205)"><path d="M0 10 L10 25 L60 25 L70 10 Z" fill="#6a4a2e"/><rect x="32" y="-10" width="3" height="20" fill="#8a7a6a"/><path d="M35 -10 L55 8 L35 8 Z" fill="#efe6cf" opacity="0.8"/></g>' : ''}`;
+        if (room === 'eingang') {
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Leuchtturm Eingang">${defs}${darkSky}${stars}
+            <g transform="translate(290,30)"><path d="M30 200 L150 200 L132 60 L48 60 Z" fill="#d8d0bf"/><path d="M38 150 L142 150 L138 126 L42 126 Z" fill="#d95c5c" opacity=".85"/><path d="M44 108 L136 108 L132 84 L48 84 Z" fill="#d95c5c" opacity=".85"/><rect x="70" y="150" width="40" height="50" rx="4" fill="#6a4a2e"/><circle cx="104" cy="176" r="3" fill="#e7cf8f"/></g>
+            <ellipse cx="380" cy="232" rx="180" ry="20" fill="#5a6a5e"/>
+            <g data-scene-action="search-stones">${(s.flags.flintLocation === 'eingang' && !s.flags.hasFlint) ? '<g transform="translate(170,215)"><circle cx="10" cy="8" r="6" fill="#8f969d"/><circle cx="28" cy="10" r="5" fill="#7f878f"/><circle cx="20" cy="0" r="5" fill="#a2aab2"/></g><text x="220" y="210" font-family="Georgia,serif" font-size="14" fill="#f3ecd8">ein heller Stein?</text>' : '<g transform="translate(170,220)"><circle cx="10" cy="8" r="5" fill="#7f878f" opacity="0.45"/><circle cx="28" cy="10" r="4" fill="#70787f" opacity="0.45"/></g>'}</g>
+            <rect x="70" y="95" width="110" height="60" rx="4" fill="#8a6a45" stroke="#5a3a1f" stroke-width="3"/>
+            <text x="125" y="122" font-family="Georgia,serif" font-size="12" fill="#f3e7c8" text-anchor="middle">Ohne Öl und</text>
+            <text x="125" y="140" font-family="Georgia,serif" font-size="12" fill="#f3e7c8" text-anchor="middle">Funken ...</text>
+          </svg>`;
+        }
+        if (room === 'werkstatt') {
+          const hasOil = s.flags.oilLocation === 'werkstatt' && !s.flags.hasOil;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Werkstatt">${defs}
+            <rect width="720" height="260" fill="#9a8a74"/><rect x="0" y="185" width="720" height="75" fill="#6a5742"/>
+            <rect x="80" y="120" width="260" height="30" rx="4" fill="url(#wood)"/>
+            <rect x="100" y="150" width="18" height="60" fill="#6a4425"/><rect x="300" y="150" width="18" height="60" fill="#6a4425"/>
+            <!-- tools -->
+            <rect x="130" y="85" width="10" height="35" fill="#8a6a4a"/><rect x="126" y="75" width="18" height="14" rx="2" fill="#9aa3aa"/>
+            <path d="M200 118 L240 78" stroke="#9aa3aa" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="245" cy="73" r="10" fill="none" stroke="#9aa3aa" stroke-width="6"/>
+            <!-- box under bench -->
+            <g data-scene-action="search-bench"><rect x="170" y="165" width="80" height="45" rx="4" fill="#8a6038" stroke="#5a3a1f" stroke-width="3"/></g>
+            ${hasOil ? '<g transform="translate(200,170)"><rect x="8" y="10" width="26" height="34" rx="4" fill="#caa24a"/><rect x="16" y="2" width="10" height="10" rx="2" fill="#caa24a"/><path d="M34 18 L44 10 L48 14" fill="none" stroke="#caa24a" stroke-width="4"/></g><text x="280" y="185" font-family="Georgia,serif" font-size="14" fill="#5a3a1f">Kanne?</text>' : ''}
+            <g transform="translate(470,70)"><rect x="0" y="0" width="160" height="120" rx="4" fill="#7a5635"/><rect x="10" y="35" width="140" height="8" fill="#6a4528"/><rect x="10" y="75" width="140" height="8" fill="#6a4528"/></g>
+          </svg>`;
+        }
+        if (room === 'lager') {
+          const hasOil = s.flags.oilLocation === 'lager' && !s.flags.hasOil;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Lagerraum">${defs}
+            <rect width="720" height="260" fill="#8f8373"/><rect x="0" y="190" width="720" height="70" fill="#665542"/>
+            <g data-scene-action="search-shelves" transform="translate(120,45)"><rect x="0" y="0" width="210" height="160" rx="4" fill="#7a5635"/><rect x="10" y="35" width="190" height="8" fill="#6a4528"/><rect x="10" y="75" width="190" height="8" fill="#6a4528"/><rect x="10" y="115" width="190" height="8" fill="#6a4528"/>
+              <rect x="25" y="12" width="28" height="23" rx="3" fill="#b8a08a"/><rect x="65" y="50" width="30" height="25" rx="3" fill="#a8b0b8"/>
+              ${hasOil ? '<g transform="translate(120,48)"><rect x="8" y="10" width="24" height="32" rx="4" fill="#caa24a"/><rect x="15" y="2" width="10" height="10" rx="2" fill="#caa24a"/><path d="M32 18 L42 10 L46 14" fill="none" stroke="#caa24a" stroke-width="4"/></g>' : ''}
+            </g>
+            <rect x="430" y="130" width="90" height="75" rx="4" fill="#8a6848" stroke="#5f4328" stroke-width="3"/>
+            <rect x="540" y="150" width="70" height="55" rx="4" fill="#7e5f42" stroke="#5f4328" stroke-width="3"/>
+            <rect x="470" y="95" width="60" height="35" rx="4" fill="#9a7a58" stroke="#5f4328" stroke-width="3"/>
+            <text x="360" y="238" font-family="Georgia,serif" font-size="15" fill="#efe2c8" text-anchor="middle">Staubige Regale</text>
+          </svg>`;
+        }
+        if (room === 'treppe') {
+          const hasFlint = s.flags.flintLocation === 'treppe' && !s.flags.hasFlint;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Treppenhaus">${defs}
+            <rect width="720" height="260" fill="#9b8d7a"/>
+            <g data-scene-action="search-steps" fill="#7a6a58" stroke="#5f5245" stroke-width="2">
+              <rect x="100" y="190" width="520" height="30"/><rect x="150" y="160" width="470" height="30"/>
+              <rect x="200" y="130" width="420" height="30"/><rect x="250" y="100" width="370" height="30"/>
+              <rect x="300" y="70" width="320" height="30"/><rect x="350" y="40" width="270" height="30"/>
+            </g>
+            <rect x="600" y="20" width="16" height="210" fill="#6a5a4a"/>
+            ${hasFlint ? '<g transform="translate(360,148)"><path d="M0 12 L12 0 L28 8 L18 22 Z" fill="#8f969d" stroke="#6f767d" stroke-width="2"/></g><text x="405" y="160" font-family="Georgia,serif" font-size="14" fill="#4a3a24">etwas liegt hier</text>' : ''}
+            <text x="120" y="60" font-family="Georgia,serif" font-size="20" fill="#efe2c8">Nach oben</text>
+          </svg>`;
+        }
+        if (room === 'laterne') {
+          const lit = s.won;
+          return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Laternenraum">${defs}
+            <rect width="720" height="260" fill="${lit ? '#5a6a78' : '#263244'}"/>
+            ${lit ? '<circle cx="360" cy="110" r="90" fill="#fff2a8" opacity="0.18"/><circle cx="360" cy="110" r="50" fill="#fff6c0" opacity="0.18"/>' : stars}
+            <path d="M0 200 C120 185,220 210,340 192 C470 172,580 205,720 185 L720 260 L0 260 Z" fill="${lit ? '#516578' : '#344556'}"/>
+            <!-- lantern housing -->
+            <g data-scene-action="${lit ? 'check-lantern' : (s.flags.hasOil && s.flags.hasFlint ? 'light-lantern' : 'check-lantern')}" transform="translate(280,40)">
+              <rect x="40" y="10" width="80" height="30" rx="4" fill="#5a6470"/>
+              <rect x="30" y="40" width="100" height="110" rx="6" fill="#7a848f" opacity="0.35" stroke="#9aa6b2" stroke-width="3"/>
+              <rect x="55" y="65" width="50" height="70" rx="6" fill="${lit ? '#ffe98f' : '#88939d'}" ${lit ? 'filter="url(#glow)"' : ''}/>
+              <rect x="35" y="150" width="90" height="20" rx="4" fill="#5a6470"/>
+            </g>
+            ${lit ? '<path d="M410 95 L700 40 L700 170 Z" fill="#fff3a8" opacity="0.18"/><path d="M310 95 L20 40 L20 170 Z" fill="#fff3a8" opacity="0.12"/>' : ''}
+            <text x="360" y="245" font-family="Georgia,serif" font-size="18" fill="#f3ecd8" text-anchor="middle">${lit ? 'Das Licht brennt!' : 'Die Laterne ist kalt'}</text>
+          </svg>`;
+        }
+      }
+
+      // Fallback
+      return `<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg"><rect width="720" height="260" fill="#7f9a83"/></svg>`;
+    }
+
+    function renderMenu() {
+      currentActions = [];
+      contextLabelEl.textContent = 'Menü';
+      roomNameEl.textContent = 'Wähle ein Abenteuer';
+      descriptionEl.textContent = 'Drei kleine Geschichten, jede mit kleinen Varianten. Such dir eins aus – oder lass den Zufall entscheiden.';
+      messageEl.textContent = '';
+      messageEl.className = 'message';
+      inventoryWrap.style.display = 'none';
+      winEl.innerHTML = '';
+      sceneWrapEl.innerHTML = sceneSVG();
+
+      actionsEl.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'menu-grid';
+
+      ADVENTURES.forEach((adv, index) => {
+        const card = document.createElement('div');
+        card.className = 'adventure-card';
+        const h = document.createElement('h3');
+        h.textContent = (index + 1) + '. ' + adv.title;
+        const p = document.createElement('p');
+        p.textContent = adv.teaser;
+        const meta = document.createElement('div');
+        meta.className = 'adventure-meta';
+        meta.textContent = adv.meta;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'action';
+        btn.dataset.index = String(index + 1);
+        btn.textContent = 'Spielen';
+        btn.addEventListener('click', () => startAdventure(adv.id));
+        card.append(h, p, meta, btn);
+        wrap.appendChild(card);
+      });
+
+      const randomCard = document.createElement('div');
+      randomCard.className = 'adventure-card';
+      const rh = document.createElement('h3');
+      rh.textContent = 'Zufall';
+      const rp = document.createElement('p');
+      rp.textContent = 'Starte ein zufälliges Abenteuer.';
+      const rbtn = document.createElement('button');
+      rbtn.type = 'button';
+      rbtn.className = 'action';
+      rbtn.dataset.index = '4';
+      rbtn.textContent = 'Zufälliges Abenteuer starten';
+      rbtn.addEventListener('click', startRandom);
+      randomCard.append(rh, rp, rbtn);
+      wrap.appendChild(randomCard);
+
+      // Use menu grid as the actions container content
+      actionsEl.appendChild(wrap);
+      // For keyboard navigation, collect buttons from the grid
+    }
+
+    function runActionById(id) {
+      const action = currentActions.find(a => a.id === id);
+      if (action && currentState) action.run(currentState);
+    }
+
+    function renderGame() {
+      const adv = getAdventure(currentState.adventureId);
+      const room = adv.rooms[currentState.room];
+      contextLabelEl.textContent = adv.title;
+      roomNameEl.textContent = room.name;
+      descriptionEl.textContent = room.desc(currentState);
+      sceneWrapEl.innerHTML = sceneSVG();
+
+      messageEl.textContent = currentState.message || '';
+      messageEl.className = 'message' + (currentState.messageGood ? ' good' : '');
+
+      inventoryWrap.style.display = '';
+      inventoryEl.innerHTML = '';
+      if (!currentState.inventory.length) {
+        const empty = document.createElement('span');
+        empty.className = 'item empty';
+        empty.textContent = 'leer';
+        inventoryEl.appendChild(empty);
+      } else {
+        currentState.inventory.forEach(item => {
+          const el = document.createElement('span');
+          el.className = 'item';
+          el.textContent = item;
+          inventoryEl.appendChild(el);
+        });
+      }
+
+      actionsEl.innerHTML = '';
+      currentActions = room.actions(currentState);
+      currentActions.forEach((action) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'action';
+        btn.textContent = action.label;
+        btn.addEventListener('click', () => action.run(currentState));
+        actionsEl.appendChild(btn);
+      });
+
+      // Make scene elements clickable
+      sceneWrapEl.querySelectorAll('[data-scene-action]').forEach(el => {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', () => {
+          const id = el.getAttribute('data-scene-action');
+          runActionById(id);
+        });
+      });
+
+      winEl.innerHTML = '';
+      if (currentState.won) {
+        const badge = document.createElement('div');
+        badge.className = 'win-badge';
+        badge.textContent = 'Geschafft! Du hast dieses Abenteuer gelöst.';
+        winEl.appendChild(badge);
+      }
+    }
+
+    function render() {
+      if (!currentState) renderMenu();
+      else renderGame();
+    }
+
+
+
+    menuBtn.addEventListener('click', showMenu);
+    restartBtn.addEventListener('click', () => {
+      if (currentState) startAdventure(currentState.adventureId);
+      else render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
