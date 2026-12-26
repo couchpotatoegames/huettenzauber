@@ -5,5 +5,6 @@
   "type": "web-static",
   "entry": "index.html",
   "description": "Drei kleine Offline-Adventures mit klickbaren Szenen, Kombi-Rätseln und zufälligen Varianten.",
+  "update_url": "https://raw.githubusercontent.com/couchpotatoegames/huettenzauber/master/huettenzauber-app.zip",
   "icon": "icon.svg"
 }
